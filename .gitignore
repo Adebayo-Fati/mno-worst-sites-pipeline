@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Real (non-example) configs - never commit real recipients/credentials
+config/config.yaml
+config/config_top10_city.yaml
+
+# Runtime data: inputs, outputs, generated caches - never commit real data
+data/
+
+# Excel workbooks / binaries (site lists, RNA trackers, generated reports)
+*.xlsx
+*.xlsb
+*.xlsm
+
+# Secrets / local environment
+.env
+.env.*
+
+# Editor/OS cruft
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

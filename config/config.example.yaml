@@ -1,0 +1,126 @@
+# =====================================================================
+# Generic MNO Worst Posh Sites - pipeline configuration
+# All paths are relative to the repo root, so the project keeps working
+# wherever it's checked out. Copy this file to config/config.yaml and
+# fill in real paths/credentials for a local run; config.yaml itself is
+# gitignored.
+#
+# NOTE on rna_source_folder: in the original production pipeline this
+# synced from a shared, network-wide RNA tracker location that lived
+# *outside* this project folder (a company-wide dependency mount). This
+# public copy replaces that with a local placeholder folder
+# (data/shared/rna) so the repo is self-contained; point it at your own
+# shared tracker location in a real deployment.
+# =====================================================================
+
+paths:
+  posh_sites_file: "data/input/posh_sites.xlsx"
+  incident_folder: "data/input/incident_tickets"
+  rna_folder: "data/input/rna"
+  rna_source_folder: "data/shared/rna"   # shared tracker used to top up rna_folder's MTD copy
+  template_file: "data/template/posh_worst_site_template.xlsx"
+  output_folder: "data/output"
+  # Sibling repo; not vendored into this project. See README "Email body
+  # rendering" section. Point this at a local checkout/install of
+  # email-template-builder.
+  email_template_builder: "../email-template-builder"
+
+posh:
+  sheet: Posh Sites
+  site_column: Site ID
+
+incident:
+  file_pattern: "*.xlsx"          # newest file in incident_folder is used
+  columns:
+    ticket: Ticket ID
+    site: Site ID(Create TT)
+    pof: POF Site ID(Resolve TT)
+    level1: Level 1(Resolve TT)
+    level2: Level 2(Resolve TT)
+    reason: Reason For Outage(Process TT)
+    site_outage: Site Outage(Create TT)
+    cell_outage: Cell Down(Create TT)
+    fault_last_occur: Fault Last Occur Time
+    recovery_time: Fault Recovery Time(Process TT_faultrecoverytime)
+    # mttr is derived (recovery_time - fault_last_occur) * 1440, not read directly
+
+rna:
+  file_pattern: "*.xlsb"          # newest file in rna_folder is used
+  sheet: 2G CA
+  site_column: Site ID
+  cell_column: Cell ID            # row key (with site_column) used by update_rna_mtd.py
+  towerco_column: Site Owner / Tower Co Partner
+  good_threshold: 99.5            # Frequency threshold in the template
+
+cascade:
+  level1_value: Passive           # only this Level 1 can become Cascade Passive
+  cascade_label: Cascade Passive
+
+analysis:
+  # column used as "Predominant RCA" (reason = Reason For Outage text;
+  # change to level2 to use the Level 2 category instead)
+  predominant_rca_column: reason
+
+output:
+  filename_prefix: Posh Worst Site   # -> "Posh Worst Site 14th July 2026.xlsx"
+  report_date_offset_days: 1         # report date = run date minus this (n-1)
+
+email:
+  enabled: true                      # pass --no-email on the command line to
+                                     # skip sending for a test run
+  to:
+    - reviewer1@example.com
+    - reviewer2@example.com
+    - reviewer3@example.com
+    - reviewer4@example.com
+    - reviewer5@example.com
+    - reviewer6@example.com
+    - reviewer7@example.com
+  cc:
+    - ccreviewer1@example.com
+    - ccreviewer2@example.com
+    - ccreviewer3@example.com
+    - ccreviewer4@example.com
+    - ccreviewer5@example.com
+    - ccreviewer6@example.com
+    - ccreviewer7@example.com
+  subject_prefix: Worst Posh Sites   # -> "Worst Posh Sites July 14th 2026"
+                                     # (report date appended dynamically)
+  api:
+    url: https://api.example-mno-netops.com/adc-intg/api/rest/v1/Report_Email_Receiver/Report_Email_Receiver/rep_send_email_noc_claw/send_email_noc_claw
+    # Real credentials must never be committed. Load these from environment
+    # variables (or a local untracked file) in real use, e.g.:
+    #   auth: "${NETOPS_API_AUTH}"       # resolved by your own config loader
+    #   cookie: "${NETOPS_API_COOKIE}"
+    auth: "SET_VIA_ENV"
+    cookie: "SET_VIA_ENV"
+
+email_body:
+  output:
+    file: data/output/previews/worst_posh_sites_email.html
+
+template:
+  summary_sheet: Worst Site P2
+  incidents_sheet: Worst Site Incidents
+  # count-column headers in the template -> Level 1 value in the data.
+  # Any Level 1 value found in the data but not listed here gets its own
+  # column inserted before "L1 RCA" automatically.
+  level1_headers:
+    Active: Active
+    Passive: Passive
+    Cascade Passive: Cascade Passive
+    Fibre: Fiber
+    Force Majeure: Force Majeure
+  # incidents sheet headers (template order) -> internal column names
+  incident_headers:
+    Ticket ID: ticket
+    Site ID(Create TT): site
+    POF Site ID: pof
+    Level 1 RCA: level1
+    Level 2 RCA: level2
+    Reason For Outage: reason
+    MTTR: mttr
+    Fault Last Occur Time: fault_last_occur
+    Fault Recovery Time(Process TT_faultrecoverytime): recovery_time
+    Cell Down(Create TT): cell_outage
+    Site Outage(Create TT): site_outage

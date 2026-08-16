@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mno-worst-sites-pipeline"
+version = "0.1.0"
+description = "Daily 'worst performing sites' reporting pipeline for a mobile network operator (scrubbed public copy)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "pandas",
+    "openpyxl",
+    "pyxlsb",
+    "pyyaml",
+    "requests",
+]
+
+[project.optional-dependencies]
+# only needed by worst_site_pull.py, the optional browser-automation
+# incident-export downloader; the core daily pipeline does not import it.
+pull = ["selenium"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
